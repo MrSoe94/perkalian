@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Alat Perkalian Interaktif</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        body {
+            font-family: "Inter", sans-serif;
+        }
+        .multiplication-table {
+            border-collapse: collapse;
+            table-layout: auto;
+            width: 100%;
+        }
+        .multiplication-table td {
+            border: 1px solid rgba(226, 232, 240, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: rgba(255, 255, 255, 0.7);
+            word-break: break-word;
+        }
+        .multiplication-table.background-full {
+            background-repeat: no-repeat;
+            background-position: center;
+            background-attachment: local;
+        }
+        .multiplication-table caption.with-image {
+            background-repeat: no-repeat;
+            background-position: center;
+            color: white;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8);
+            padding-top: 2rem;
+            padding-bottom: 2rem;
+        }
+        .multiplication-table.background-cell td {
+            background-repeat: no-repeat;
+            background-position: center;
+            background-color: transparent;
+        }
+
+        @media print {
+            .multiplication-table.background-full,
+            .multiplication-table.background-cell td,
+            .multiplication-table caption.with-image {
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex flex-col items-center justify-center min-h-screen p-4">
+    <main class="w-full max-w-2xl bg-white p-8 rounded-2xl shadow-xl space-y-8">
+        <h1 class="text-3xl sm:text-4xl font-extrabold text-center text-gray-800 tracking-tight">
+            Generator Tabel Matematika Interaktif
+        </h1>
+
+        <!-- Input pengguna -->
+        <div class="flex flex-wrap items-center justify-center gap-4">
+            <div class="flex flex-col items-start gap-2 w-full md:w-auto">
+                <label for="multiplicationRangeInput" class="text-lg font-medium text-gray-700">Rentang Tabel:</label>
+                <input type="text" id="multiplicationRangeInput" placeholder="cth: 15, 1-5, atau 3,7,9" value="1-7"
+                    class="w-full p-3 text-center text-gray-800 rounded-lg border border-gray-300 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200" />
+            </div>
+            <div class="flex flex-col items-start gap-2 w-full md:w-auto">
+                <label for="startFactorInput" class="text-lg font-medium text-gray-700">Faktor Mulai Dari:</label>
+                <input type="number" id="startFactorInput" min="1" max="100" value="1"
+                    class="w-full p-3 text-center text-gray-800 rounded-lg border border-gray-300 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200" />
+            </div>
+            <div class="flex flex-col items-start gap-2 w-full md:w-auto">
+                <label for="countFactorInput" class="text-lg font-medium text-gray-700">Jumlah Perkalian:</label>
+                <input type="number" id="countFactorInput" min="1" max="100" value="10"
+                    class="w-full p-3 text-center text-gray-800 rounded-lg border border-gray-300 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200" />
+            </div>
+            <div class="flex flex-col items-start gap-2">
+                <label for="operationSelect" class="text-lg font-medium text-gray-700">Operasi:</label>
+                <select id="operationSelect"
+                    class="w-full p-3 text-center text-gray-800 rounded-lg border border-gray-300 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200">
+                    <option value="*">Perkalian (×)</option>
+                    <option value="+">Penjumlahan (+)</option>
+                    <option value="-">Pengurangan (−)</option>
+                    <option value="/">Pembagian (÷)</option>
+                </select>
+            </div>
+            <div class="flex flex-col items-start gap-2">
+                <label for="fontSizeSelect" class="text-lg font-medium text-gray-700">Ukuran Font:</label>
+                <select id="fontSizeSelect"
+                    class="w-full p-3 text-center text-gray-800 rounded-lg border border-gray-300 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200">
+                    <option value="text-sm">Kecil</option>
+                    <option value="text-base" selected>Sedang</option>
+                    <option value="text-lg">Besar</option>
+                </select>
+            </div>
+            <div class="flex flex-col items-start gap-2">
+                <label for="layoutSelect" class="text-lg font-medium text-gray-700">Tata Letak:</label>
+                <select id="layoutSelect"
+                    class="w-full p-3 text-center text-gray-800 rounded-lg border border-gray-300 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200">
+                    <option value="grid-cols-1">1 Kolom</option>
+                    <option value="grid-cols-2" selected>2 Kolom</option>
+                    <option value="grid-cols-3">3 Kolom</option>
+                </select>
+            </div>
+            <div class="flex flex-col items-start gap-2">
+                <label for="pdfOrientation" class="text-lg font-medium text-gray-700">Orientasi PDF:</label>
+                <select id="pdfOrientation"
+                    class="w-full p-3 text-center text-gray-800 rounded-lg border border-gray-300 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200">
+                    <option value="portrait" selected>Portrait</option>
+                    <option value="landscape">Landscape</option>
+                </select>
+            </div>
+            <div class="flex flex-col items-start gap-2">
+                <label for="pdfTablesPerPage" class="text-lg font-medium text-gray-700">Tabel per Halaman:</label>
+                <select id="pdfTablesPerPage"
+                    class="w-full p-3 text-center text-gray-800 rounded-lg border border-gray-300 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200">
+                    <option value="auto" selected>Otomatis (2 baris)</option>
+                    <option value="1">1 Tabel per Halaman</option>
+                </select>
+            </div>
+            <!-- Opsi Sembunyikan Hasil -->
+            <div class="flex items-center gap-2">
+                <input type="checkbox" id="hideResultCheckbox"
+                    class="w-5 h-5 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500" />
+                <label for="hideResultCheckbox" class="text-lg font-medium text-gray-700">Sembunyikan Hasil</label>
+            </div>
+            <!-- Orientasi Cetak -->
+            <div class="flex flex-col items-start gap-2">
+                <label for="printOrientation" class="text-lg font-medium text-gray-700">Orientasi Cetak:</label>
+                <select id="printOrientation"
+                    class="w-full p-3 text-center text-gray-800 rounded-lg border border-gray-300 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200">
+                    <option value="portrait" selected>Portrait</option>
+                    <option value="landscape">Landscape</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Gambar Header -->
+        <div class="p-4 bg-gray-50 rounded-xl border border-gray-200 space-y-4">
+            <h2 class="text-xl font-bold text-gray-700 text-center">Gambar Latar Header</h2>
+            <div class="flex flex-col md:flex-row items-center justify-center gap-4">
+                <div class="flex flex-col items-start gap-2 w-full md:w-1/2">
+                    <label for="headerImageFile" class="text-lg font-medium text-gray-700">Unggah Gambar:</label>
+                    <input type="file" id="headerImageFile" accept="image/*"
+                        class="w-full p-2 text-gray-800 rounded-lg border border-gray-300 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200" />
+                </div>
+                <div class="flex flex-col items-start gap-2 w-full md:w-1/2">
+                    <label for="headerImageUrl" class="text-lg font-medium text-gray-700">URL Gambar:</label>
+                    <input type="text" id="headerImageUrl" placeholder="Atau tempel URL gambar di sini"
+                        class="w-full p-3 text-center text-gray-800 rounded-lg border border-gray-300 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200" />
+                </div>
+            </div>
+        </div>
+
+        <!-- Gambar Utama/Sel -->
+        <div class="p-4 bg-gray-50 rounded-xl border border-gray-200 space-y-4">
+            <h2 class="text-xl font-bold text-gray-700 text-center">Gambar Latar Utama/Sel</h2>
+            <div class="flex flex-col md:flex-row items-center justify-center gap-4">
+                <div class="flex flex-col items-start gap-2 w-full md:w-1/2">
+                    <label for="tableImageFile" class="text-lg font-medium text-gray-700">Unggah Gambar:</label>
+                    <input type="file" id="tableImageFile" accept="image/*"
+                        class="w-full p-2 text-gray-800 rounded-lg border border-gray-300 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200" />
+                </div>
+                <div class="flex flex-col items-start gap-2 w-full md:w-1/2">
+                    <label for="tableImageUrl" class="text-lg font-medium text-gray-700">URL Gambar:</label>
+                    <input type="text" id="tableImageUrl" placeholder="Atau tempel URL gambar di sini"
+                        class="w-full p-3 text-center text-gray-800 rounded-lg border border-gray-300 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200" />
+                </div>
+            </div>
+            <div class="flex flex-col items-start gap-2">
+                <label for="imagePlacement" class="text-lg font-medium text-gray-700">Penempatan Gambar:</label>
+                <select id="imagePlacement"
+                    class="w-full p-3 text-center text-gray-800 rounded-lg border border-gray-300 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200">
+                    <option value="none" selected>Tanpa Gambar</option>
+                    <option value="table">Latar Belakang Tabel</option>
+                    <option value="cell">Latar Belakang Sel</option>
+                </select>
+            </div>
+            <div class="flex flex-col items-start gap-2">
+                <label for="imageSize" class="text-lg font-medium text-gray-700">Ukuran Gambar:</label>
+                <select id="imageSize"
+                    class="w-full p-3 text-center text-gray-800 rounded-lg border border-gray-300 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200">
+                    <option value="cover" selected>Cover</option>
+                    <option value="stretched">Stretched</option>
+                </select>
+            </div>
+            <div class="text-center">
+                <button id="clearImageBtn"
+                    class="px-4 py-2 bg-gray-500 hover:bg-gray-600 text-white font-bold rounded-xl shadow-lg transition-all duration-300 transform hover:scale-105">
+                    Hapus Semua Gambar
+                </button>
+            </div>
+        </div>
+
+        <!-- Tombol Aksi -->
+        <div class="flex flex-col md:flex-row justify-center items-center gap-4">
+            <button id="generateTableBtn"
+                class="px-6 py-3 bg-blue-500 hover:bg-blue-600 text-white font-bold rounded-xl shadow-lg transition-all duration-300 transform hover:scale-105 disabled:bg-gray-400 disabled:cursor-not-allowed">
+                Buat Tabel
+            </button>
+            <button id="downloadPngBtn"
+                class="px-6 py-3 bg-green-500 hover:bg-green-600 text-white font-bold rounded-xl shadow-lg transition-all duration-300 transform hover:scale-105 disabled:bg-gray-400 disabled:cursor-not-allowed">
+                Unduh PNG
+            </button>
+            <button id="downloadPdfBtn"
+                class="px-6 py-3 bg-red-500 hover:bg-red-600 text-white font-bold rounded-xl shadow-lg transition-all duration-300 transform hover:scale-105 disabled:bg-gray-400 disabled:cursor-not-allowed">
+                Unduh PDF
+            </button>
+            <button id="printBtn"
+                class="px-6 py-3 bg-purple-500 hover:bg-purple-600 text-white font-bold rounded-xl shadow-lg transition-all duration-300 transform hover:scale-105 disabled:bg-gray-400 disabled:cursor-not-allowed">
+                Cetak
+            </button>
+        </div>
+
+        <p id="appStatus" class="text-center text-gray-600 font-medium">
+            Pilih operasi, masukkan rentang angka, dan tekan tombol untuk membuat tabel.
+        </p>
+
+        <!-- Container Hasil -->
+        <div id="resultContainer"
+            class="p-4 bg-gray-50 rounded-xl border border-gray-200 min-h-[200px] flex items-center justify-center">
+            <div id="loadingIndicator" class="hidden text-center text-gray-500">
+                <svg class="animate-spin h-8 w-8 text-blue-500 mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none"
+                    viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor"
+                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z">
+                    </path>
+                </svg>
+                <p class="mt-2">Membuat tabel...</p>
+            </div>
+            <div id="tableOutput" class="w-full text-gray-700 grid gap-4">
+                <!-- Tabel yang dihasilkan akan muncul di sini -->
+            </div>
+        </div>
+    </main>
+
+    <script>
+        (function() {
+            // ── Referensi DOM ──
+            const multiplicationRangeInput = document.getElementById('multiplicationRangeInput');
+            const startFactorInput = document.getElementById('startFactorInput');
+            const countFactorInput = document.getElementById('countFactorInput');
+            const operationSelect = document.getElementById('operationSelect');
+            const fontSizeSelect = document.getElementById('fontSizeSelect');
+            const layoutSelect = document.getElementById('layoutSelect');
+            const pdfOrientationSelect = document.getElementById('pdfOrientation');
+            const pdfTablesPerPageSelect = document.getElementById('pdfTablesPerPage');
+            const hideResultCheckbox = document.getElementById('hideResultCheckbox');
+            const printOrientationSelect = document.getElementById('printOrientation');
+            const headerImageFile = document.getElementById('headerImageFile');
+            const headerImageUrl = document.getElementById('headerImageUrl');
+            const tableImageFile = document.getElementById('tableImageFile');
+            const tableImageUrl = document.getElementById('tableImageUrl');
+            const imagePlacement = document.getElementById('imagePlacement');
+            const imageSize = document.getElementById('imageSize');
+            const clearImageBtn = document.getElementById('clearImageBtn');
+            const generateTableBtn = document.getElementById('generateTableBtn');
+            const downloadPngBtn = document.getElementById('downloadPngBtn');
+            const downloadPdfBtn = document.getElementById('downloadPdfBtn');
+            const printBtn = document.getElementById('printBtn');
+            const appStatus = document.getElementById('appStatus');
+            const loadingIndicator = document.getElementById('loadingIndicator');
+            const tableOutput = document.getElementById('tableOutput');
+
+            const LOCAL_STORAGE_KEY = 'multiplicationTablesData';
+            let headerImage = null;
+            let tableImage = null;
+
+            // ── Operasi Matematika Lokal ──
+            const operationSymbols = {
+                '*': '×',
+                '+': '+',
+                '-': '−',
+                '/': '÷'
+            };
+            const operationNames = {
+                '*': 'perkalian',
+                '+': 'penjumlahan',
+                '-': 'pengurangan',
+                '/': 'pembagian'
+            };
+
+            function calculate(a, b, op) {
+                let result;
+                switch (op) {
+                    case '*': result = a * b; break;
+                    case '+': result = a + b; break;
+                    case '-': result = a - b; break;
+                    case '/': result = a / b; break;
+                    default: result = a * b;
+                }
+                if (Number.isInteger(result)) return result.toString();
+                let rounded = parseFloat(result.toFixed(4));
+                return rounded.toString();
+            }
+
+            function generateTableData(baseNumber, startFactor, countFactor, operation) {
+                const data = [];
+                for (let i = 0; i < countFactor; i++) {
+                    const factor = startFactor + i;
+                    const problem = `${baseNumber} ${operation} ${factor}`;
+                    const result = calculate(baseNumber, factor, operation);
+                    data.push({ problem, result });
+                }
+                return data;
+            }
+
+            /**
+             * Parse input fleksibel: bisa angka tunggal, rentang, atau campuran dengan koma.
+             * Contoh: "15", "1-5", "3,7,9-11,14"
+             * Mengembalikan array angka unik terurut [1..100] atau [] jika tidak valid.
+             */
+            function parseFlexibleRange(input) {
+                const numbers = new Set();
+                const parts = input.split(',').map(s => s.trim()).filter(s => s.length > 0);
+                for (const part of parts) {
+                    if (part.includes('-')) {
+                        const [startStr, endStr] = part.split('-');
+                        const start = parseInt(startStr, 10);
+                        const end = parseInt(endStr, 10);
+                        if (isNaN(start) || isNaN(end) || start < 1 || end > 100 || start > end) {
+                            return []; // rentang tidak valid
+                        }
+                        for (let i = start; i <= end; i++) {
+                            numbers.add(i);
+                        }
+                    } else {
+                        const num = parseInt(part, 10);
+                        if (isNaN(num) || num < 1 || num > 100) {
+                            return [];
+                        }
+                        numbers.add(num);
+                    }
+                }
+                if (numbers.size === 0) return [];
+                return Array.from(numbers).sort((a, b) => a - b);
+            }
+
+            // ── Local Storage ──
+            function loadDataFromLocalStorage() {
+                const savedData = localStorage.getItem(LOCAL_STORAGE_KEY);
+                if (savedData) {
+                    try {
+                        const data = JSON.parse(savedData);
+                        if (data && data.tables && Array.isArray(data.tables)) {
+                            renderSavedTables(data);
+                            setStatus('Tabel yang disimpan berhasil dimuat dari penyimpanan lokal.');
+                            return;
+                        }
+                    } catch (e) {
+                        console.error('Error parsing data from localStorage:', e);
+                    }
+                }
+                setStatus('Tidak ada tabel yang disimpan. Silakan buat tabel pertama Anda.');
+            }
+
+            function saveDataToLocalStorage(tablesData, settings) {
+                const dataToSave = { tables: tablesData, settings: settings };
+                localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(dataToSave));
+                setStatus('Tabel berhasil disimpan ke penyimpanan lokal!');
+            }
+
+            function renderSavedTables(data) {
+                const savedTablesData = data.tables;
+                const settings = data.settings;
+                tableOutput.innerHTML = '';
+                tableOutput.className = `w-full text-gray-700 grid gap-4 ${settings.layoutClass}`;
+
+                multiplicationRangeInput.value = settings.rangeValue || '1-7';
+                startFactorInput.value = settings.startFactor || 1;
+                countFactorInput.value = settings.countFactor || 10;
+                operationSelect.value = settings.operation || '*';
+                fontSizeSelect.value = settings.fontSizeClass || 'text-base';
+                layoutSelect.value = settings.layoutClass || 'grid-cols-2';
+                pdfOrientationSelect.value = settings.pdfOrientation || 'portrait';
+                pdfTablesPerPageSelect.value = settings.pdfTablesPerPage || 'auto';
+                hideResultCheckbox.checked = settings.hideResult || false;
+                printOrientationSelect.value = settings.printOrientation || 'portrait';
+                imagePlacement.value = settings.placement || 'none';
+                imageSize.value = settings.size || 'cover';
+                headerImageUrl.value = settings.headerImage || '';
+                tableImageUrl.value = settings.tableImage || '';
+                headerImage = settings.headerImage || null;
+                tableImage = settings.tableImage || null;
+
+                savedTablesData.forEach((tableData) => {
+                    displayTable(
+                        tableData.data,
+                        tableData.number,
+                        tableData.operationTitle,
+                        settings.fontSizeClass,
+                        settings.operation,
+                        headerImage,
+                        tableImage,
+                        settings.placement,
+                        settings.size,
+                        settings.hideResult || false
+                    );
+                });
+                setStatus('Tabel yang disimpan berhasil dimuat.');
+            }
+
+            // ── UI Helper ──
+            function setStatus(message) { appStatus.textContent = message; }
+            function setButtonDisabled(isDisabled) {
+                generateTableBtn.disabled = isDisabled;
+                downloadPngBtn.disabled = isDisabled;
+                downloadPdfBtn.disabled = isDisabled;
+                printBtn.disabled = isDisabled;
+            }
+
+            // ── Gambar ──
+            headerImageFile.addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = (event) => { headerImage = event.target.result; headerImageUrl.value = ''; };
+                    reader.readAsDataURL(file);
+                }
+            });
+            headerImageUrl.addEventListener('input', (e) => {
+                headerImage = e.target.value || null;
+                if (headerImage) headerImageFile.value = '';
+            });
+            tableImageFile.addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = (event) => { tableImage = event.target.result; tableImageUrl.value = ''; };
+                    reader.readAsDataURL(file);
+                }
+            });
+            tableImageUrl.addEventListener('input', (e) => {
+                tableImage = e.target.value || null;
+                if (tableImage) tableImageFile.value = '';
+            });
+
+            clearImageBtn.addEventListener('click', () => {
+                headerImage = null;
+                tableImage = null;
+                headerImageFile.value = '';
+                headerImageUrl.value = '';
+                tableImageFile.value = '';
+                tableImageUrl.value = '';
+                imagePlacement.value = 'none';
+                imageSize.value = 'cover';
+                localStorage.removeItem(LOCAL_STORAGE_KEY);
+                setStatus('Semua tabel dan gambar telah dihapus dari penyimpanan lokal.');
+                document.querySelectorAll('.multiplication-table').forEach(t => {
+                    t.style.backgroundImage = 'none';
+                    t.classList.remove('background-full', 'background-cell');
+                });
+                document.querySelectorAll('.multiplication-table caption').forEach(c => {
+                    c.style.backgroundImage = 'none';
+                    c.classList.remove('with-image');
+                });
+                document.querySelectorAll('.multiplication-table td').forEach(cell => {
+                    cell.style.backgroundImage = 'none';
+                    cell.style.backgroundColor = 'rgba(255, 255, 255, 0.7)';
+                });
+                tableOutput.innerHTML = '';
+            });
+
+            // ── Generate Tabel ──
+            function generateTables() {
+                const rangeValue = multiplicationRangeInput.value.trim();
+                const startFactor = parseInt(startFactorInput.value, 10);
+                const countFactor = parseInt(countFactorInput.value, 10);
+                const operation = operationSelect.value;
+                const fontSizeClass = fontSizeSelect.value;
+                const layoutClass = layoutSelect.value;
+                const placement = imagePlacement.value;
+                const size = imageSize.value;
+                const operationTitle = operationNames[operation];
+                const hideResult = hideResultCheckbox.checked;
+
+                // Parse angka dengan fungsi baru
+                const requestedNumbers = parseFlexibleRange(rangeValue);
+
+                if (requestedNumbers.length === 0) {
+                    setStatus('Silakan masukkan angka valid (cth: 15, 1-5, atau 3,7,9-11). Angka harus 1-100.');
+                    return;
+                }
+                if (isNaN(startFactor) || startFactor < 1 || startFactor > 100) {
+                    setStatus('Faktor mulai dari harus antara 1-100.');
+                    return;
+                }
+                if (isNaN(countFactor) || countFactor < 1 || countFactor > 100) {
+                    setStatus('Jumlah perkalian harus antara 1-100.');
+                    return;
+                }
+
+                setButtonDisabled(true);
+                loadingIndicator.classList.remove('hidden');
+                tableOutput.innerHTML = '';
+                tableOutput.className = `w-full text-gray-700 grid gap-4 ${layoutClass}`;
+
+                const generatedTables = [];
+                setTimeout(() => {
+                    try {
+                        for (const baseNum of requestedNumbers) {
+                            const tableData = generateTableData(baseNum, startFactor, countFactor, operation);
+                            generatedTables.push({ number: baseNum, data: tableData, operationTitle });
+                            displayTable(tableData, baseNum, operationTitle, fontSizeClass, operation,
+                                headerImage, tableImage, placement, size, hideResult);
+                        }
+                        const pdfOrientation = pdfOrientationSelect.value;
+                        const pdfTablesPerPage = pdfTablesPerPageSelect.value;
+                        const printOrientation = printOrientationSelect.value;
+                        saveDataToLocalStorage(generatedTables, {
+                            rangeValue,
+                            startFactor, countFactor, operation,
+                            fontSizeClass, layoutClass, placement, size,
+                            headerImage, tableImage, pdfOrientation, pdfTablesPerPage,
+                            hideResult, printOrientation
+                        });
+                    } catch (error) {
+                        console.error(error);
+                        setStatus('Gagal membuat tabel.');
+                        tableOutput.innerHTML = `<p class="text-red-500 text-center">Terjadi kesalahan: ${error.message}</p>`;
+                    } finally {
+                        loadingIndicator.classList.add('hidden');
+                        setButtonDisabled(false);
+                    }
+                }, 50);
+            }
+
+            // ── Display Tabel ──
+            function displayTable(data, number, operationTitle, fontSizeClass, operationSymbolParam,
+                headerImageParam, tableImageParam, placement, size, hideResult = false) {
+                const bgSize = size === 'stretched' ? '100% 100%' : 'cover';
+                let tableClasses = `multiplication-table w-full bg-white rounded-lg shadow overflow-hidden ${fontSizeClass}`;
+                let captionClasses = 'font-semibold p-2 bg-gray-200 border-b';
+                let tableStyle = '', captionStyle = '', cellStyle = '';
+
+                if (headerImageParam) {
+                    captionClasses += ' with-image';
+                    captionStyle = `background-image: url(${headerImageParam}); background-size: ${bgSize};`;
+                }
+                if (tableImageParam && placement === 'table') {
+                    tableClasses += ' background-full';
+                    tableStyle = `background-image: url(${tableImageParam}); background-size: ${bgSize};`;
+                } else if (tableImageParam && placement === 'cell') {
+                    tableClasses += ' background-cell';
+                    cellStyle = `background-image: url(${tableImageParam}); background-size: ${bgSize};`;
+                }
+
+                let html = `<table class="${tableClasses}" style="${tableStyle}">`;
+                html += `<caption class="${captionClasses}" style="${captionStyle}">Tabel ${operationTitle} ${number}</caption><tbody>`;
+                const opSymbol = operationSymbols[operationSymbolParam] || operationSymbolParam;
+                data.forEach(item => {
+                    let problemText = item.problem.replace(new RegExp(`\\${operationSymbolParam}`, 'g'), opSymbol);
+                    let displayText = hideResult ? `${problemText} = ` : `${problemText} = ${item.result}`;
+                    html += `<tr><td class="p-3 text-gray-700 justify-center font-bold" style="${cellStyle}">${displayText}</td></tr>`;
+                });
+                html += '</tbody></table>';
+                tableOutput.innerHTML += html;
+            }
+
+            // ── Download PNG ──
+            function handlePngDownload() {
+                if (tableOutput.innerHTML.trim() === '') {
+                    setStatus('Tidak ada tabel untuk diunduh.');
+                    return;
+                }
+                setButtonDisabled(true);
+                setStatus('Mempersiapkan PNG...');
+                html2canvas(tableOutput, { scale: 2, backgroundColor: '#ffffff' })
+                    .then(canvas => {
+                        const link = document.createElement('a');
+                        link.download = 'daftar-tabel-matematika.png';
+                        link.href = canvas.toDataURL('image/png');
+                        document.body.appendChild(link);
+                        link.click();
+                        document.body.removeChild(link);
+                        setStatus('Unduhan PNG selesai!');
+                    })
+                    .catch(error => {
+                        console.error(error);
+                        setStatus('Gagal membuat PNG.');
+                    })
+                    .finally(() => setButtonDisabled(false));
+            }
+
+            // ── Download PDF ──
+            async function handlePdfDownload() {
+                if (tableOutput.innerHTML.trim() === '') {
+                    setStatus('Tidak ada tabel untuk diunduh.');
+                    return;
+                }
+                setButtonDisabled(true);
+                setStatus('Mempersiapkan PDF...');
+
+                const { jsPDF } = window.jspdf;
+                const tables = tableOutput.querySelectorAll('table');
+                const fontSizeClass = fontSizeSelect.value;
+                const layoutClass = layoutSelect.value;
+                const orientation = pdfOrientationSelect.value;
+                const pdfTablesPerPage = pdfTablesPerPageSelect.value;
+
+                let numCols = 1;
+                if (layoutClass === 'grid-cols-2') numCols = 2;
+                else if (layoutClass === 'grid-cols-3') numCols = 3;
+
+                const doc = new jsPDF(orientation, 'mm', 'a4');
+                const pageWidth = doc.internal.pageSize.getWidth();
+                const pageHeight = doc.internal.pageSize.getHeight();
+                const margin = 10;
+                const contentWidth = pageWidth - 2 * margin;
+                const contentHeight = pageHeight - 2 * margin;
+
+                if (pdfTablesPerPage === '1') {
+                    for (let i = 0; i < tables.length; i++) {
+                        const tempDiv = document.createElement('div');
+                        tempDiv.style.width = contentWidth + 'mm';
+                        tempDiv.style.padding = '0';
+                        tempDiv.style.backgroundColor = 'white';
+                        tempDiv.style.display = 'flex';
+                        tempDiv.style.justifyContent = 'center';
+                        tempDiv.style.boxSizing = 'border-box';
+                        tempDiv.style.position = 'absolute';
+                        tempDiv.style.left = '-9999px';
+
+                        const clone = tables[i].cloneNode(true);
+                        clone.style.width = '100%';
+                        clone.classList.add(fontSizeClass);
+                        tempDiv.appendChild(clone);
+
+                        document.body.appendChild(tempDiv);
+                        try {
+                            const canvas = await html2canvas(tempDiv, { scale: 2, backgroundColor: '#ffffff' });
+                            const origImgWidth = contentWidth;
+                            const origImgHeight = (canvas.height * origImgWidth) / canvas.width;
+                            let finalWidth = origImgWidth;
+                            let finalHeight = origImgHeight;
+
+                            if (finalHeight > contentHeight) {
+                                const ratio = contentHeight / finalHeight;
+                                finalHeight = contentHeight;
+                                finalWidth = finalWidth * ratio;
+                            }
+
+                            const x = margin + (contentWidth - finalWidth) / 2;
+                            const y = margin;
+
+                            if (i > 0) doc.addPage();
+                            doc.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', x, y, finalWidth, finalHeight);
+                        } catch (err) {
+                            console.error('Error rendering PDF page:', err);
+                        } finally {
+                            document.body.removeChild(tempDiv);
+                        }
+                    }
+                } else {
+                    const tablesPerPage = numCols * 2;
+                    for (let i = 0; i < tables.length; i += tablesPerPage) {
+                        const tempDiv = document.createElement('div');
+                        tempDiv.style.width = contentWidth + 'mm';
+                        tempDiv.style.padding = '0';
+                        tempDiv.style.backgroundColor = 'white';
+                        tempDiv.style.display = 'grid';
+                        tempDiv.style.gridTemplateColumns = `repeat(${numCols}, 1fr)`;
+                        tempDiv.style.gridGap = '4mm';
+                        tempDiv.style.boxSizing = 'border-box';
+                        tempDiv.style.position = 'absolute';
+                        tempDiv.style.left = '-9999px';
+
+                        for (let j = 0; j < tablesPerPage && i + j < tables.length; j++) {
+                            const clone = tables[i + j].cloneNode(true);
+                            clone.style.width = '100%';
+                            clone.classList.add(fontSizeClass);
+                            tempDiv.appendChild(clone);
+                        }
+
+                        document.body.appendChild(tempDiv);
+                        try {
+                            const canvas = await html2canvas(tempDiv, { scale: 2, backgroundColor: '#ffffff' });
+                            const origImgWidth = contentWidth;
+                            const origImgHeight = (canvas.height * origImgWidth) / canvas.width;
+                            let finalWidth = origImgWidth;
+                            let finalHeight = origImgHeight;
+
+                            if (finalHeight > contentHeight) {
+                                const ratio = contentHeight / finalHeight;
+                                finalHeight = contentHeight;
+                                finalWidth = finalWidth * ratio;
+                            }
+
+                            const x = margin + (contentWidth - finalWidth) / 2;
+                            const y = margin;
+
+                            if (i > 0) doc.addPage();
+                            doc.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', x, y, finalWidth, finalHeight);
+                        } catch (err) {
+                            console.error('Error rendering PDF page:', err);
+                        } finally {
+                            document.body.removeChild(tempDiv);
+                        }
+                    }
+                }
+
+                if (tables.length > 0) {
+                    doc.save('daftar-tabel-matematika.pdf');
+                    setStatus('Unduhan PDF selesai!');
+                } else {
+                    setStatus('Tidak ada tabel untuk diunduh.');
+                }
+                setButtonDisabled(false);
+            }
+
+            // ── Cetak ── (Menggunakan render halaman seperti PDF)
+            async function handlePrint() {
+                if (tableOutput.innerHTML.trim() === '') {
+                    setStatus('Tidak ada tabel untuk dicetak. Silakan buat tabel terlebih dahulu.');
+                    return;
+                }
+                setButtonDisabled(true);
+                setStatus('Mempersiapkan cetakan...');
+
+                const tables = tableOutput.querySelectorAll('table');
+                const fontSizeClass = fontSizeSelect.value;
+                const layoutClass = layoutSelect.value;
+                const orientation = printOrientationSelect.value;
+                const pdfTablesPerPage = pdfTablesPerPageSelect.value;
+
+                let numCols = 1;
+                if (layoutClass === 'grid-cols-2') numCols = 2;
+                else if (layoutClass === 'grid-cols-3') numCols = 3;
+
+                const pageWidth = orientation === 'landscape' ? 297 : 210;
+                const pageHeight = orientation === 'landscape' ? 210 : 297;
+                const margin = 10;
+                const contentWidth = pageWidth - 2 * margin;
+                const contentHeight = pageHeight - 2 * margin;
+
+                const tablesPerPage = (pdfTablesPerPage === '1') ? 1 : numCols * 2;
+                const pages = [];
+
+                for (let i = 0; i < tables.length; i += tablesPerPage) {
+                    const tempDiv = document.createElement('div');
+                    tempDiv.style.width = contentWidth + 'mm';
+                    tempDiv.style.padding = '0';
+                    tempDiv.style.backgroundColor = 'white';
+                    if (tablesPerPage === 1) {
+                        tempDiv.style.display = 'flex';
+                        tempDiv.style.justifyContent = 'center';
+                    } else {
+                        tempDiv.style.display = 'grid';
+                        tempDiv.style.gridTemplateColumns = `repeat(${numCols}, 1fr)`;
+                        tempDiv.style.gridGap = '4mm';
+                    }
+                    tempDiv.style.boxSizing = 'border-box';
+                    tempDiv.style.position = 'absolute';
+                    tempDiv.style.left = '-9999px';
+
+                    for (let j = 0; j < tablesPerPage && i + j < tables.length; j++) {
+                        const clone = tables[i + j].cloneNode(true);
+                        clone.style.width = '100%';
+                        clone.classList.add(fontSizeClass);
+                        tempDiv.appendChild(clone);
+                    }
+
+                    document.body.appendChild(tempDiv);
+                    try {
+                        const canvas = await html2canvas(tempDiv, { scale: 2, backgroundColor: '#ffffff' });
+                        const origImgWidth = contentWidth;
+                        const origImgHeight = (canvas.height * origImgWidth) / canvas.width;
+                        let finalWidth = origImgWidth;
+                        let finalHeight = origImgHeight;
+
+                        if (finalHeight > contentHeight) {
+                            const ratio = contentHeight / finalHeight;
+                            finalHeight = contentHeight;
+                            finalWidth = finalWidth * ratio;
+                        }
+
+                        const x = margin + (contentWidth - finalWidth) / 2;
+                        const y = margin;
+
+                        const dataUrl = canvas.toDataURL('image/jpeg', 0.95);
+                        pages.push({ dataUrl, finalWidth, finalHeight, x, y });
+                    } catch (err) {
+                        console.error('Error rendering print page:', err);
+                    } finally {
+                        document.body.removeChild(tempDiv);
+                    }
+                }
+
+                if (pages.length === 0) {
+                    setStatus('Gagal menyiapkan halaman cetak.');
+                    setButtonDisabled(false);
+                    return;
+                }
+
+                const printWindow = window.open('', '_blank', 'width=800,height=600');
+                if (!printWindow) {
+                    setStatus('Pop-up cetak diblokir. Harap izinkan pop-up untuk situs ini.');
+                    setButtonDisabled(false);
+                    return;
+                }
+
+                let htmlContent = `
+                    <!DOCTYPE html>
+                    <html>
+                    <head>
+                        <meta charset="UTF-8">
+                        <title>Cetak Tabel Matematika</title>
+                        <style>
+                            @page {
+                                size: ${pageWidth}mm ${pageHeight}mm;
+                                margin: 0;
+                            }
+                            body {
+                                margin: 0;
+                                padding: 0;
+                                background: white;
+                            }
+                            .page {
+                                position: relative;
+                                width: ${pageWidth}mm;
+                                height: ${pageHeight}mm;
+                                margin: 0 auto;
+                                page-break-after: always;
+                                background: white;
+                            }
+                            .page:last-child {
+                                page-break-after: auto;
+                            }
+                            .page img {
+                                position: absolute;
+                            }
+                        </style>
+                    </head>
+                    <body>
+                `;
+
+                pages.forEach((page) => {
+                    htmlContent += `
+                        <div class="page">
+                            <img src="${page.dataUrl}" 
+                                 style="left: ${page.x}mm; top: ${page.y}mm; width: ${page.finalWidth}mm; height: ${page.finalHeight}mm;" />
+                        </div>
+                    `;
+                });
+
+                htmlContent += '</body></html>';
+
+                printWindow.document.write(htmlContent);
+                printWindow.document.close();
+
+                printWindow.onload = function() {
+                    printWindow.focus();
+                    printWindow.print();
+                };
+
+                setButtonDisabled(false);
+                setStatus('Cetakan siap. Silakan cetak dari dialog yang muncul.');
+            }
+
+            // ── Event Listeners ──
+            generateTableBtn.addEventListener('click', generateTables);
+            downloadPngBtn.addEventListener('click', handlePngDownload);
+            downloadPdfBtn.addEventListener('click', handlePdfDownload);
+            printBtn.addEventListener('click', handlePrint);
+            [multiplicationRangeInput, startFactorInput, countFactorInput].forEach(input => {
+                input.addEventListener('keypress', e => { if (e.key === 'Enter') generateTables(); });
+            });
+
+            // Inisialisasi
+            loadDataFromLocalStorage();
+        })();
+    </script>
+</body>
+</html>
